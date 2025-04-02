@@ -2,7 +2,7 @@ import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import axios from 'axios';
 import { Client } from 'pg';
 import { LoggerService } from 'src/common/logger.service';
-import { BookmakerFancyConfig, BookmakerFancyConfigUpdate } from 'src/model';
+import { BookmakerFancyConfig, BookmakerFancyConfigUpdate, ConfigType } from 'src/model';
 import { BookmakerMarket } from 'src/model/bookmaker';
 import { FancyMarket } from 'src/model/fancy.market';
 import { WhiteLabelService } from './wl.service';
@@ -42,8 +42,10 @@ export class BmFancyConfigService implements OnModuleInit, OnModuleDestroy {
       this.client.on('notification', async (msg) => {
         if (msg.channel === 'bookmaker_fancy_config_update') {
           const payloadObject = JSON.parse(msg?.payload) as BookmakerFancyConfigUpdate;
-          this.setMinMaxSize(payloadObject?.new_min_bet_size, payloadObject?.new_max_bet_size);
-          this.logger.info(`bookmaker_fancy_config_update: ${JSON.stringify(payloadObject)}`, BmFancyConfigService.name);
+          if (payloadObject.type === ConfigType.SB) {
+            this.setMinMaxSize(payloadObject?.new_min_bet_size, payloadObject?.new_max_bet_size);
+            this.logger.info(`bookmaker_fancy_config_update: ${JSON.stringify(payloadObject)}`, BmFancyConfigService.name);
+          }
         }
         if (msg.channel === 'wl_changes') {
           this.logger.info(" on DB white label update", BmFancyConfigService.name)
