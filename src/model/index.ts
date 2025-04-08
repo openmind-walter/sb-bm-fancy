@@ -30,6 +30,11 @@ export interface BookmakerFancyConfigUpdate {
   new_max_bet_size: number;
   old_min_bet_size: number;
   new_min_bet_size: number;
+  type:ConfigType;
+}
+export enum ConfigType {
+  AUTO_BF = 'AUTO_BF',
+  SB = 'SB'
 }
 
 
