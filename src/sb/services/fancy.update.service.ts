@@ -31,7 +31,7 @@ export class FancyUpdateService {
             await Promise.all(
                 fancyMarkets.map(async (market) => {
                     for (let i = 0; i < wls.length; i++) {
-                        const configMarket = this.bmFacnyConfigService.upateMinMaxBetSizeFacyMarket(market);
+                        const configMarket = await this.bmFacnyConfigService.upateMinMaxBetSizeFacyMarket(market, wls[i]);
                         await this.updateFancyMarketHash(configMarket, wls[i])
 
                     }

@@ -56,7 +56,7 @@ export class BookMakerUpdateService {
 
                                 await Promise.all(
                                     wlbookmakers.map(async (bookMaker: BookmakerMarket) => {
-                                        const configMarket = this.bmFacnyConfigService.updateMinMaxBetSizeBookmakerMarket(bookMaker);
+                                        const configMarket =await this.bmFacnyConfigService.updateMinMaxBetSizeBookmakerMarket(bookMaker,wls[i]);
                                         this.updateBookMakerMarketHash(configMarket, wls[i])
                                     }));
                             }
