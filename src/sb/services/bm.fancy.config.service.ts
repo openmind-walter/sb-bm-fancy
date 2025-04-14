@@ -2,18 +2,22 @@ import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import axios from 'axios';
 import { Client } from 'pg';
 import { LoggerService } from 'src/common/logger.service';
-import { BookmakerFancyConfig, BookmakerFancyConfigUpdate, ConfigType } from 'src/model';
+import { BmFancyConfig, BookmakerFancyConfig, BookmakerFancyConfigUpdate, ConfigType } from 'src/model';
 import { BookmakerMarket } from 'src/model/bookmaker';
 import { FancyMarket } from 'src/model/fancy.market';
 import { WhiteLabelService } from './wl.service';
+import { Subject } from 'rxjs';
 
 
 @Injectable()
 export class BmFancyConfigService implements OnModuleInit, OnModuleDestroy {
   private client: Client;
   private minBetSize = 100;
-  private maxBetSize = 20000;
+  private maxBetSize = 25000;
 
+  private bmConfigs$ = new Subject<BmFancyConfig[]>();
+  private bmFancyConfigs: BmFancyConfig[]
+  private isBMFancyConfigInitialized: Promise<void>;
   constructor(
     private logger: LoggerService,
     private witeLabelService: WhiteLabelService
@@ -22,7 +26,7 @@ export class BmFancyConfigService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleInit() {
-    await this.getbookmakerFancyConfig()
+    this.isBMFancyConfigInitialized = this.getbookmakerFancyConfig()
     this.trackBMfacnyConfigChange()
   }
 
@@ -42,12 +46,12 @@ export class BmFancyConfigService implements OnModuleInit, OnModuleDestroy {
       this.client.on('notification', async (msg) => {
         if (msg.channel === 'bookmaker_fancy_config_update') {
           const payloadObject = JSON.parse(msg?.payload) as BookmakerFancyConfigUpdate;
-          if (payloadObject.type === ConfigType.SB) {
-            this.setMinMaxSize(payloadObject?.new_min_bet_size, payloadObject?.new_max_bet_size);
+          if (payloadObject.type == ConfigType.SB) {
+            this.updateBookmakerFancyConfig(payloadObject)
             this.logger.info(`bookmaker_fancy_config_update: ${JSON.stringify(payloadObject)}`, BmFancyConfigService.name);
           }
         }
-        if (msg.channel === 'wl_changes') {
+        if (msg.channel == 'wl_changes') {
           this.logger.info(" on DB white label update", BmFancyConfigService.name)
           this.witeLabelService.fetchActiveWhiteLabels().catch((err) =>
             this.logger.error(`Failed to fetch active white labels: ${err.message}`, BmFancyConfigService.name)
@@ -74,10 +78,10 @@ export class BmFancyConfigService implements OnModuleInit, OnModuleDestroy {
       const url = `${process.env.API_SERVER_URL}/v1/api/bookmaker_fancy_config`
       const response = await axios.get(url);
       if (response.data?.result?.length > 0) {
-        const config = response.data?.result[0] as BookmakerFancyConfig;
-        this.logger.info(`getbookmakerFancyConfig ${JSON.stringify(config)} `, BmFancyConfigService.name);
-        this.setMinMaxSize(config?.MIN_BET_SIZE, config?.MAX_BET_SIZE);
-        this.logger.info(`bookmakerFancyConfig min  max value updated ${JSON.stringify(config)} `, BmFancyConfigService.name);
+        const configs = response.data?.result as BookmakerFancyConfig[];
+        this.logger.info(`getbookmakerFancyConfig ${JSON.stringify(configs ?? [])} `, BmFancyConfigService.name);
+        this.setBookmakerFancyConfig(configs);
+        this.logger.info(`bookmakerFancyConfig min  max value updated ${JSON.stringify(configs ?? [])} `, BmFancyConfigService.name);
       }
     } catch (err) {
       this.logger.error(`getbookmakerFancyConfig: ${err.message}`, BmFancyConfigService.name);
@@ -86,26 +90,72 @@ export class BmFancyConfigService implements OnModuleInit, OnModuleDestroy {
   }
 
 
-  private setMinMaxSize(minBetSize: string | number, maxBetSize: string | number): void {
-    const parsedMinBetSize = Number(minBetSize);
-    const parsedMaxBetSize = Number(maxBetSize);
-    this.minBetSize = !isNaN(parsedMinBetSize) ? Math.ceil(parsedMinBetSize) : this.minBetSize;
-    this.maxBetSize = !isNaN(parsedMaxBetSize) ? Math.ceil(parsedMaxBetSize) : this.maxBetSize;
-  }
 
 
-  upateMinMaxBetSizeFacyMarket(market: FancyMarket) {
+
+  async upateMinMaxBetSizeFacyMarket(market: FancyMarket, whiteLabelId: number) {
     if (market?.runners?.length == 0) return market;
+
+    const { minBetSize, maxBetSize } = await this.getBMFacyConfigWhiteLabel(whiteLabelId);
+
     const runners = market.runners.map(runner => (
-      { ...runner, minBetSize: this.minBetSize, maxBetSize: this.maxBetSize }
+      { ...runner, minBetSize, maxBetSize }
     ))
     return { ...market, runners }
   }
 
 
-  updateMinMaxBetSizeBookmakerMarket(market: BookmakerMarket) {
-    return { ...market, minBet: this.minBetSize, maxBet: this.maxBetSize }
+  private async getBMFacyConfigWhiteLabel(whiteLabelId: number) {
+    const bmFacnyConfigs = await this.getBMFacnyConfigs()
+    const bmConfig = bmFacnyConfigs.find(c => c?.whiteLabelId == whiteLabelId) ?? bmFacnyConfigs.find(c => !c?.whiteLabelId);
+    const minBetSize = bmConfig?.minBetSize! > 0 ? bmConfig.minBetSize : this.minBetSize;
+    const maxBetSize = bmConfig?.maxBetSize! > 0 ? bmConfig.maxBetSize : this.maxBetSize;
+
+    return { minBetSize, maxBetSize }
   }
+
+  async updateMinMaxBetSizeBookmakerMarket(market: BookmakerMarket, whiteLabelId: number) {
+    const { minBetSize, maxBetSize } = await this.getBMFacyConfigWhiteLabel(whiteLabelId);
+    return { ...market, minBet: minBetSize, maxBet: maxBetSize }
+  }
+  private setBookmakerFancyConfig(configs: BookmakerFancyConfig[]): void {
+    this.bmFancyConfigs = configs.map(config => {
+      return {
+        id: config.ID,
+        minBetSize: config?.MIN_BET_SIZE !== null && config?.MIN_BET_SIZE !== undefined ? Number(config?.MIN_BET_SIZE) : this.minBetSize,
+        maxBetSize: config?.MAX_BET_SIZE !== null && config?.MAX_BET_SIZE !== undefined ? Number(config?.MAX_BET_SIZE) : this.maxBetSize,
+        type: config.TYPE,
+        whiteLabelId: config?.WHITE_LABEL_ID
+
+      }
+    })
+    this.bmConfigs$.next(this.bmFancyConfigs);
+  }
+
+  private updateBookmakerFancyConfig(config: BookmakerFancyConfigUpdate): void {
+    if (!config || !config?.new_min_bet_size || !config?.new_max_bet_size) return;
+    const updateConfig = {
+      id: config.id,
+      minBetSize: Number(config?.new_min_bet_size),
+      maxBetSize: Number(config?.new_max_bet_size),
+      type: config.type,
+      whiteLabelId: config?.white_label_id
+    } as BmFancyConfig;
+
+    if (this.bmFancyConfigs.find(c => c.id == updateConfig.id)) {
+      this.bmFancyConfigs = this.bmFancyConfigs.map(c => c.id === updateConfig.id ? updateConfig : c);
+    } else {
+      this.bmFancyConfigs.push(updateConfig);
+    }
+    this.bmConfigs$.next(this.bmFancyConfigs);
+
+  }
+
+  private async getBMFacnyConfigs() {
+    await this.isBMFancyConfigInitialized;
+    return this.bmFancyConfigs;
+  }
+
 
 
 }
