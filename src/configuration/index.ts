@@ -1,3 +1,5 @@
+import { WhiteLabel } from "src/model/whiteLabel";
+
 export default {
   sbtasksfancy: 'sb_tasks_fancy',
   sbTasksBookMaker: 'sb_tasks_BookMaker',
@@ -9,5 +11,6 @@ export default {
   dragonflySubClient: 'DRAGONFLY_SUB',
   redisPubClientFE: 'redisFEclientPub',
   sbHashKey: 'sb_hash_set',
-  serviceId: 'SB001'
+  serviceId: 'SB001',
+  defultWhiteLabel: { ID: 0, DOMAIN_NAME: '' } as WhiteLabel
 }
