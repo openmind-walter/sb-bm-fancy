@@ -56,7 +56,7 @@ export class BookMakerUpdateService {
 
                                 await Promise.all(
                                     wlbookmakers.map(async (bookMaker: BookmakerMarket) => {
-                                        const configMarket =await this.bmFacnyConfigService.updateMinMaxBetSizeBookmakerMarket(bookMaker,wls[i]);
+                                        const configMarket = await this.bmFacnyConfigService.updateMinMaxBetSizeBookmakerMarket(bookMaker, wls[i]);
                                         this.updateBookMakerMarketHash(configMarket, wls[i])
                                     }));
                             }
@@ -76,42 +76,77 @@ export class BookMakerUpdateService {
     }
 
 
-    private async updateBookMakerMarketHash(newBookMaker: BookmakerMarket, wl: number) {
+    private async updateBookMakerMarketHash(newBookMaker: BookmakerMarket, wl: number): Promise<BookmakerMarket | null> {
         try {
-
             const serviceId = `${wl}-${newBookMaker.serviceId}`;
             const field = CachedKeys.getBookMakerHashField(newBookMaker.eventId, serviceId, newBookMaker.providerId);
             const marketPubKey = CachedKeys.getBookMakerPub(newBookMaker.marketId, wl, newBookMaker.serviceId, newBookMaker.providerId);
 
             const bookMakerMarketHash = await this.cacheService.hGet(dragonflyClient, sbHashKey, field);
             const existingBookMakerMarket: BookmakerMarket | null = bookMakerMarketHash
-                ? (JSON.parse(bookMakerMarketHash) as BookmakerMarket)
+                ? JSON.parse(bookMakerMarketHash)
                 : null;
+
             const hasOtherMarketChanges = this.hasMarketChanges(existingBookMakerMarket, newBookMaker);
             const changedRunners = this.getChangedRunners(existingBookMakerMarket, newBookMaker);
 
             if (!bookMakerMarketHash || changedRunners.length > 0 || hasOtherMarketChanges) {
+                const pipeline = this.cacheService.pipeline(dragonflyClient);
+                const updates: Promise<any>[] = [];
+
                 const updatedBookMakerMarket = this.mergeBookMakerMarkets(
                     newBookMaker,
                     serviceId,
                     marketPubKey
                 );
-                await this.cacheService.hset(dragonflyClient, sbHashKey, field, JSON.stringify(updatedBookMakerMarket));
-                await this.cacheService.publish(
-                    redisPubClientFE,
-                    marketPubKey,
-                    JSON.stringify({
-                        ...updatedBookMakerMarket,
-                        runners: this.filterOutSettledRunners(changedRunners.length > 0 ? changedRunners : updatedBookMakerMarket.runners)
-                    })
-                );
 
-                if (changedRunners.length > 0) {
-                    const settledRunners = changedRunners?.filter(runner => runner.status == BookmakerRunnerStaus.LOSER || runner.status == BookmakerRunnerStaus.WINNER || runner.status == BookmakerRunnerStaus.REMOVED);
-                    Promise.all(settledRunners.map(runner => this.settlementService.bookMakerBetSettlement(newBookMaker.marketId,
-                        newBookMaker.providerId, runner, (newBookMaker.status)))).catch(err => this.logger.error("Settlement error:", err));
+                pipeline.hset(dragonflyClient, sbHashKey, field, JSON.stringify(updatedBookMakerMarket));
+
+                if (wl != 0) {
+                    const filteredRunners = this.filterOutSettledRunners(
+                        changedRunners.length > 0 ? changedRunners : updatedBookMakerMarket.runners
+                    );
+
+                    updates.push(
+                        this.cacheService.publish(
+                            redisPubClientFE,
+                            marketPubKey,
+                            JSON.stringify({ ...updatedBookMakerMarket, runners: filteredRunners })
+                        )
+                    );
                 }
 
+                try {
+                    await Promise.all([
+                        this.cacheService.executePipeline(pipeline),
+                        ...updates
+                    ]);
+                } catch (pipelineError) {
+                    this.logger.error(`Redis pipeline failed: ${pipelineError.message}`, BookMakerUpdateService.name);
+                    return null;
+                }
+
+                if (changedRunners.length > 0) {
+                    const settledRunners = changedRunners.filter(
+                        runner =>
+                            runner.status == BookmakerRunnerStaus.LOSER ||
+                            runner.status == BookmakerRunnerStaus.WINNER ||
+                            runner.status == BookmakerRunnerStaus.REMOVED
+                    );
+
+                    Promise.all(
+                        settledRunners.map(runner =>
+                            this.settlementService.bookMakerBetSettlement(
+                                newBookMaker.marketId,
+                                newBookMaker.providerId,
+                                runner,
+                                newBookMaker.status
+                            )
+                        )
+                    ).catch(err =>
+                        this.logger.error("Settlement error:", err)
+                    );
+                }
             }
 
         } catch (error) {

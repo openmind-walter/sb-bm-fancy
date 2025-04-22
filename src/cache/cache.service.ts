@@ -157,4 +157,20 @@ export class CacheService implements OnModuleDestroy {
   }
 
 
+  pipeline(clientName: string) {
+    const client = this.getClient(clientName);
+    if (!client) throw new Error(`Cache client ${clientName} not found`);
+    return client.pipeline();
+  }
+
+  async executePipeline(pipeline) {
+    try {
+      const results = await pipeline.exec();
+      return results;
+    } catch (err) {
+      console.error('Error executing pipeline:', err);
+    }
+  }
+
+
 }
