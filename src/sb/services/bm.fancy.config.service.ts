@@ -6,16 +6,15 @@ import { BmFancyConfig, BookmakerFancyConfig, BookmakerFancyConfigUpdate, Config
 import { BookmakerMarket } from 'src/model/bookmaker';
 import { FancyMarket } from 'src/model/fancy.market';
 import { WhiteLabelService } from './wl.service';
-import { Subject } from 'rxjs';
+
 
 
 @Injectable()
 export class BmFancyConfigService implements OnModuleInit, OnModuleDestroy {
   private client: Client;
   private minBetSize = 100;
-  private maxBetSize = 25000;
+  private maxBetSize = 100000;
 
-  private bmConfigs$ = new Subject<BmFancyConfig[]>();
   private bmFancyConfigs: BmFancyConfig[]
   private isBMFancyConfigInitialized: Promise<void>;
   constructor(
@@ -107,9 +106,9 @@ export class BmFancyConfigService implements OnModuleInit, OnModuleDestroy {
 
   private async getBMFacyConfigWhiteLabel(whiteLabelId: number) {
     const bmFacnyConfigs = await this.getBMFacnyConfigs()
-    const bmConfig = bmFacnyConfigs.find(c => c?.whiteLabelId == whiteLabelId) ?? bmFacnyConfigs.find(c => !c?.whiteLabelId);
-    const minBetSize = bmConfig?.minBetSize! > 0 ? bmConfig.minBetSize : this.minBetSize;
-    const maxBetSize = bmConfig?.maxBetSize! > 0 ? bmConfig.maxBetSize : this.maxBetSize;
+    const bmConfig = bmFacnyConfigs.find(c => c?.whiteLabelId == whiteLabelId) ?? bmFacnyConfigs.find(c => c?.whiteLabelId == null || c?.whiteLabelId == 0);
+    const minBetSize = bmConfig?.minBetSize && bmConfig.minBetSize > 0 ? bmConfig.minBetSize : this.minBetSize;
+    const maxBetSize = bmConfig?.maxBetSize && bmConfig.maxBetSize > 0 ? bmConfig.maxBetSize : this.maxBetSize;
 
     return { minBetSize, maxBetSize }
   }
@@ -129,7 +128,7 @@ export class BmFancyConfigService implements OnModuleInit, OnModuleDestroy {
 
       }
     })
-    this.bmConfigs$.next(this.bmFancyConfigs);
+
   }
 
   private updateBookmakerFancyConfig(config: BookmakerFancyConfigUpdate): void {
@@ -147,7 +146,6 @@ export class BmFancyConfigService implements OnModuleInit, OnModuleDestroy {
     } else {
       this.bmFancyConfigs.push(updateConfig);
     }
-    this.bmConfigs$.next(this.bmFancyConfigs);
 
   }
 
