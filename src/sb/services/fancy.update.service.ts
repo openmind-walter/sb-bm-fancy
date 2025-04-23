@@ -48,17 +48,23 @@ export class FancyUpdateService {
 
     private async updateFancyMarketHash(fancyMarket: FancyMarket, wl: number): Promise<FancyMarket | null> {
         try {
+
+
             const serviceId = `${wl}-${fancyMarket.serviceId}`;
             const field = CachedKeys.getFancyHashField(fancyMarket.eventId, serviceId, fancyMarket.providerId);
             const fieldStore = CachedKeys.getFancyStoreHashField(fancyMarket.eventId, serviceId, fancyMarket.providerId);
             const marketPubKey = CachedKeys.getFancyPub(fancyMarket.marketId, wl, fancyMarket.serviceId, fancyMarket.providerId);
-    
+
             const fancyMarketHash = await this.cacheService.hGet(dragonflyClient, sbHashKey, field);
-            const fancyMarketCachedHash = await this.cacheService.hGet(dragonflyClient, sbHashKey, fieldStore);
-    
-            const existingFancyMarket: FancyMarket | null = fancyMarketHash ? JSON.parse(fancyMarketHash) : null;
-            const cachedFancyMarket: FancyMarket | null = fancyMarketCachedHash ? JSON.parse(fancyMarketCachedHash) : null;
-    
+            const fancyMarketCahedHash = await this.cacheService.hGet(dragonflyClient, sbHashKey, fieldStore);
+            const existingFancyMarket: FancyMarket | null = fancyMarketHash
+                ? (JSON.parse(fancyMarketHash) as FancyMarket)
+                : null;
+
+            const cahedFancyMarket: FancyMarket | null = fancyMarketCahedHash
+                ? (JSON.parse(fancyMarketCahedHash) as FancyMarket)
+                : null;
+
             const changedRunners = this.getChangedRunners(existingFancyMarket, fancyMarket) || [];
             const nonExistingRunners = (existingFancyMarket?.runners ?? [])
                 .filter(existingRunner =>
@@ -67,61 +73,42 @@ export class FancyUpdateService {
                     )
                 )
                 .map(runner => ({ ...runner, status: FancyRunnerStaus.CLOSED }));
-    
+
+
             if (!fancyMarketHash || changedRunners.length > 0 || nonExistingRunners.length > 0) {
-                const pipeline = this.cacheService.pipeline(dragonflyClient);
-    
-                if (fancyMarket?.runners?.length > 0 && wl !== 0) {
+
+
+                if (fancyMarket?.runners?.length > 0 && wl != 0) {
                     const updatedStoreFancyMarket = this.mergeFancyStoreMarkets(
                         fancyMarket,
-                        cachedFancyMarket,
+                        cahedFancyMarket,
                         serviceId,
                         marketPubKey
                     );
-                    pipeline.hset(dragonflyClient, sbHashKey, fieldStore, JSON.stringify(updatedStoreFancyMarket));
+                    await this.cacheService.hset(dragonflyClient, sbHashKey, fieldStore, JSON.stringify(updatedStoreFancyMarket));
                 }
-    
                 const updatedFancyMarket = this.mergeFancyMarkets(
                     fancyMarket,
                     existingFancyMarket,
                     serviceId,
                     marketPubKey
                 );
-                pipeline.hset(dragonflyClient, sbHashKey, field, JSON.stringify(updatedFancyMarket));
-    
-                const updates: Promise<any>[] = [];
-    
-                if (wl != 0) {
-                    const runnersPayload = changedRunners.length > 0
-                        ? [...changedRunners, ...nonExistingRunners]
-                        : updatedFancyMarket.runners;
-    
-                    updates.push(
-                        this.cacheService.publish(
-                            redisPubClientFE,
-                            marketPubKey,
-                            JSON.stringify({ ...updatedFancyMarket, runners: runnersPayload })
-                        )
+
+                await this.cacheService.hset(dragonflyClient, sbHashKey, field, JSON.stringify(updatedFancyMarket));
+                if (wl != 0)
+                    await this.cacheService.publish(
+                        redisPubClientFE,
+                        marketPubKey,
+                        JSON.stringify({ ...updatedFancyMarket, runners: changedRunners.length > 0 ? [...changedRunners, ...nonExistingRunners] : updatedFancyMarket.runners })
                     );
-                }
-    
-                try {
-                    await Promise.all([
-                        this.cacheService.executePipeline(pipeline),
-                        ...updates
-                    ]);
-                } catch (pipelineError) {
-                    this.logger.error(`Redis pipeline failed: ${pipelineError.message}`, FancyUpdateService.name);
-                    return null;
-                }
             }
-    
+
         } catch (error) {
+
             this.logger.error(`update fancy market hash: ${error.message}`, FancyUpdateService.name);
             return null;
         }
     }
-    
 
     private getChangedRunners(existingFancyMarket: FancyMarket | null, fancyMarket: FancyMarket): FancyMarketRunner[] {
         if (!existingFancyMarket?.runners?.length) return fancyMarket.runners ?? [];
