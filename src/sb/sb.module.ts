@@ -10,6 +10,7 @@ import { getSanitizedRedisUrl } from 'src/utlities';
 import { SBUpdateService } from './services/sb.update.service';
 import { SettlementService } from './services/settlement.service';
 import { BmFancyConfigService } from './services/bm.fancy.config.service';
+import { WhiteLabelNavConfigService } from './services/wl.nav.config.service';
 
 
 @Module({
@@ -51,7 +52,8 @@ import { BmFancyConfigService } from './services/bm.fancy.config.service';
         FancyUpdateService,
         SBUpdateService,
         SettlementService,
-        BmFancyConfigService
+        BmFancyConfigService,
+        WhiteLabelNavConfigService
     ],
 })
 export class SbModule { }

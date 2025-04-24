@@ -1,0 +1,89 @@
+import { Injectable, OnModuleInit } from '@nestjs/common';
+import { LoggerService } from 'src/common/logger.service';
+import axios from 'axios';
+import { ConfigService } from '@nestjs/config';
+import { BMFancyHiddenNav, WLNavConfigResponse } from 'src/model/wlNavConfig';
+import { FancyMarket, FancyMarketRunner } from 'src/model/fancy.market';
+import { BookmakerMarket } from 'src/model/bookmaker';
+
+
+
+@Injectable()
+export class WhiteLabelNavConfigService implements OnModuleInit {
+
+    private hidenWhiteLabelNavs: BMFancyHiddenNav[] = [];
+
+    constructor(
+        private logger: LoggerService,
+        private configService: ConfigService,
+    ) { }
+
+    async onModuleInit() {
+        await this.fetchHiddenWhiteLabelsNav();
+    }
+
+    private async fetchHiddenWhiteLabelsNav() {
+        try {
+            const response = await axios.get(`${this.configService.get('API_SERVER_URL')}/v1/api/nav_wl_config`);
+            const navsResponse = response?.data?.result?.length ? response?.data?.result as WLNavConfigResponse[] : []
+            this.hidenWhiteLabelNavs = navsResponse?.map((nav) => (new BMFancyHiddenNav(nav))) || []
+            this.logger.info(`hiddden WhiteLabel Navs:  ${this.hidenWhiteLabelNavs.length}`, WhiteLabelNavConfigService.name);
+        } catch (error) {
+            this.logger.error(`Error fetchin hidden white labels navs: ${error.message}`, WhiteLabelNavConfigService.name);
+        }
+    }
+
+
+    removeHiddenWhiteLabelsNav(id: number) {
+        this.hidenWhiteLabelNavs = this.hidenWhiteLabelNavs.filter((nav) => nav.id !== id);
+        this.logger.info(`hiddden WhiteLabel Navs removed: id ${id}, ${this.hidenWhiteLabelNavs.length}`, WhiteLabelNavConfigService.name);
+    }
+     addHiddenWhiteLabelsNav(nav: WLNavConfigResponse) {
+        this.hidenWhiteLabelNavs.push(new BMFancyHiddenNav(nav));
+        this.logger.info(`hiddden WhiteLabel Navs added: id ${nav.ID}, ${this.hidenWhiteLabelNavs.length}`, WhiteLabelNavConfigService.name);
+    }
+
+
+    checkHiddenNavForFacyMarket(market: FancyMarket, whiteLabelId: number) {
+        if (!market?.runners?.length) return market;
+
+        const runners = market.runners.filter((runner: FancyMarketRunner) => {
+            const selectionId = runner.selectionId;
+
+            return !this.hidenWhiteLabelNavs.some(n =>
+                Number(n.MarketId) === selectionId &&
+                market.eventId == n.eventId &&
+                (n.whiteLabelId == 0 || n.whiteLabelId == whiteLabelId)
+            );
+        });
+
+        return { ...market, runners };
+    }
+
+    checkHiddenNavForFacyMarketRunners(eventId: string, fancyRunners: FancyMarketRunner[], whiteLabelId: number) {
+        if (!fancyRunners?.length) return fancyRunners;
+
+        const runners = fancyRunners.filter((runner: FancyMarketRunner) => {
+            const selectionId = runner.selectionId;
+
+            return !this.hidenWhiteLabelNavs.some(n =>
+                Number(n.MarketId) == selectionId &&
+                eventId == n.eventId &&
+                (n.whiteLabelId == 0 || n.whiteLabelId == whiteLabelId)
+            );
+        });
+
+        return runners;
+    }
+
+
+
+    async updateMinMaxBetSizeBookmakerMarket(market: BookmakerMarket, whiteLabelId: number) {
+        //to  do
+    }
+
+
+
+
+
+}
