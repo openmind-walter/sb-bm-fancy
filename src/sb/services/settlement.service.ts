@@ -161,7 +161,7 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
             }
 
         } catch (error) {
-            this.logger.error(`Error on check fancy settlement  : ${error.message}`, SettlementService.name);
+            this.logger.error(`Error on check fancy settlement  : ${error}`, SettlementService.name);
         }
 
 

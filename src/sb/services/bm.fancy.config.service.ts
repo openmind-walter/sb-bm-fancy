@@ -6,6 +6,8 @@ import { BmFancyConfig, BookmakerFancyConfig, BookmakerFancyConfigUpdate, Config
 import { BookmakerMarket } from 'src/model/bookmaker';
 import { FancyMarket } from 'src/model/fancy.market';
 import { WhiteLabelService } from './wl.service';
+import { WhiteLabelNavConfigService } from './wl.nav.config.service';
+import { WLNavConfigUpdate, WLNavConfigUpdateType } from 'src/model/wlNavConfig';
 
 
 
@@ -19,7 +21,8 @@ export class BmFancyConfigService implements OnModuleInit, OnModuleDestroy {
   private isBMFancyConfigInitialized: Promise<void>;
   constructor(
     private logger: LoggerService,
-    private witeLabelService: WhiteLabelService
+    private witeLabelService: WhiteLabelService,
+    private whiteLabelNavConfigService: WhiteLabelNavConfigService,
   ) {
 
   }
@@ -63,9 +66,14 @@ export class BmFancyConfigService implements OnModuleInit, OnModuleDestroy {
         }
 
         if (msg.channel == 'nav_wl_config_update') {
-          const payloadObject = JSON.parse(msg?.payload) 
-          this.logger.info(` on DB nav wl config update update ${ payloadObject }`, BmFancyConfigService.name)
-          // to do
+          const payloadObject = JSON.parse(msg?.payload) as WLNavConfigUpdate;
+          this.logger.info(` on DB nav wl config update update ${msg?.payload}`, BmFancyConfigService.name)
+          if (payloadObject?.type == WLNavConfigUpdateType?.DELETE)
+            this.whiteLabelNavConfigService.removeHiddenWhiteLabelsNav(payloadObject?.nav_wl_config?.ID)
+          else if (payloadObject?.type == WLNavConfigUpdateType?.INSERT)
+            this.whiteLabelNavConfigService.addHiddenWhiteLabelsNav(payloadObject?.nav_wl_config)
+
+
         }
 
       });
@@ -74,7 +82,7 @@ export class BmFancyConfigService implements OnModuleInit, OnModuleDestroy {
       await this.client.query('LISTEN nav_wl_config_update');
 
     } catch (err) {
-      this.logger.error(` subscribe placebet databse notification : can't connect  to database`, BmFancyConfigService.name);
+      this.logger.error(` subscribe placebet databse notification : can't connect  to database  exiting ...`, BmFancyConfigService.name);
       process.exit(1);
     }
 
