@@ -306,20 +306,20 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
                         m.market_type == MarketOutComeType.FANCY)
                     if (marketOutCome) {
                         const result = Number(marketOutCome.result);
-                        // const price = Number(bet.PRICE);
-                        // if (result == -1) {
-                        //     this.logger.info(`on fancy bet settlement id: ${bet?.ID}, side: ${bet?.SIDE} ,price: ${bet?.PRICE} , outcome result : ${marketOutCome.result} ,result ${SettlementResult.VOIDED}, event id ${bet?.EVENT_ID} ,selection id ${bet?.SELECTION_ID} `, SettlementService.name)
-                        //     await this.betVoided(bet.ID)
-                        // } else if (
-                        //     (bet.SIDE == SIDE.BACK && result >= price) ||
-                        //     (bet.SIDE == SIDE.LAY && result < price)) {
-                        //     this.logger.info(`on fancy bet settlement id: ${bet?.ID}, side: ${bet?.SIDE} ,price: ${bet?.PRICE} , outcome result : ${marketOutCome.result} ,result ${SettlementResult.WON}, event id ${bet?.EVENT_ID} ,selection id ${bet?.SELECTION_ID} `, SettlementService.name)
-                        //     await this.betSettlement(bet.BF_BET_ID, SettlementResult.WON)
-                        // }
-                        // else {
-                        //     this.logger.info(`on fancy bet settlement id: ${bet?.ID} ,side: ${bet?.SIDE}, price: ${bet?.PRICE} , outcome result : ${marketOutCome.result} ,result ${SettlementResult.LOST}, event id ${bet?.EVENT_ID} ,selection id ${bet?.SELECTION_ID} `, SettlementService.name)
-                        //     await this.betSettlement(bet.BF_BET_ID, SettlementResult.LOST)
-                        // }
+                         const price = Number(bet.PRICE);
+                        if (result == -1) {
+                            this.logger.info(`on fancy bet settlement id: ${bet?.ID}, side: ${bet?.SIDE} ,price: ${bet?.PRICE} , outcome result : ${marketOutCome.result} ,result ${SettlementResult.VOIDED}, event id ${bet?.EVENT_ID} ,selection id ${bet?.SELECTION_ID} `, SettlementService.name)
+                            // await this.betVoided(bet.ID)
+                        } else if (
+                            (bet.SIDE == SIDE.BACK && result >= price) ||
+                            (bet.SIDE == SIDE.LAY && result < price)) {
+                            this.logger.info(`on fancy bet settlement id: ${bet?.ID}, side: ${bet?.SIDE} ,price: ${bet?.PRICE} , outcome result : ${marketOutCome.result} ,result ${SettlementResult.WON}, event id ${bet?.EVENT_ID} ,selection id ${bet?.SELECTION_ID} `, SettlementService.name)
+                            // await this.betSettlement(bet.BF_BET_ID, SettlementResult.WON)
+                        }
+                        else {
+                            this.logger.info(`on fancy bet settlement id: ${bet?.ID} ,side: ${bet?.SIDE}, price: ${bet?.PRICE} , outcome result : ${marketOutCome.result} ,result ${SettlementResult.LOST}, event id ${bet?.EVENT_ID} ,selection id ${bet?.SELECTION_ID} `, SettlementService.name)
+                            // await this.betSettlement(bet.BF_BET_ID, SettlementResult.LOST)
+                        }
 
 
                         await this.saveSettlementResult(bet.EVENT_ID, bet.MARKET_ID, bet.SELECTION_ID, bet.PROVIDER_ID, marketOutCome, result, BettingType.FANCY);
