@@ -71,6 +71,7 @@ export class BmFancyConfigService implements OnModuleInit, OnModuleDestroy {
       });
       await this.client.query('LISTEN bookmaker_fancy_config_update');
       await this.client.query('LISTEN wl_changes');
+      await this.client.query('nav_wl_config_update');
 
     } catch (err) {
       this.logger.error(` subscribe placebet databse notification : can't connect  to database`, BmFancyConfigService.name);

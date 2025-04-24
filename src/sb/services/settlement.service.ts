@@ -253,11 +253,11 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
                     if (bookMaker) await this.closeBookmakerMarket(bookMaker);
                     if (marketOutcome.result == -1) {
                         // await this.betVoided(bet.ID);
-                        this.logger.info(`Bet voided: Bet ID: ${bet.ID}, Event: ${bet.EVENT_ID}, Selection: ${bet.SELECTION_ID}, Market: ${bet.MARKET_ID}, Provider: ${bet.PROVIDER_ID}`, SettlementService.name);
+                        this.logger.info(` BookmakeBet voided: Bet ID: ${bet.ID}, Event: ${bet.EVENT_ID}, Selection: ${bet.SELECTION_ID}, Market: ${bet.MARKET_ID}, Provider: ${bet.PROVIDER_ID}`, SettlementService.name);
                     } else {
                         const settlementResult = marketOutcome.result == bet.SELECTION_ID ? SettlementResult.WON : SettlementResult.LOST;
                         // await this.betSettlement(bet.BF_BET_ID, settlementResult);
-                        this.logger.info(`Bet settled using market outcome: Bet ID: ${bet.BF_BET_ID}, Result: ${settlementResult}, Event: ${bet.EVENT_ID},provider ${bet?.PROVIDER_ID}, Selection: ${bet.SELECTION_ID}, Market: ${bet.MARKET_ID}`, SettlementService.name);
+                        this.logger.info(`Bookmaker Bet settled using market outcome: Bet ID: ${bet.ID}, Result: ${settlementResult}, Event: ${bet.EVENT_ID},provider ${bet?.PROVIDER_ID}, Selection: ${bet.SELECTION_ID}, Market: ${bet.MARKET_ID}`, SettlementService.name);
                     }
                     await this.saveSettlementResult(bet.EVENT_ID, bet.MARKET_ID, bet.SELECTION_ID, bet.PROVIDER_ID, marketOutcome, marketOutcome.result, BettingType.BOOKMAKER);
                     continue;
