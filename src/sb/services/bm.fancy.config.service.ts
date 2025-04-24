@@ -40,6 +40,11 @@ export class BmFancyConfigService implements OnModuleInit, OnModuleDestroy {
       this.client = new Client({
         connectionString: process.env.POSTGRES_URL
       });
+
+      this.client.on('end', () => {
+        this.logger.error(`Postgres client disconnected`, BmFancyConfigService.name);
+        process.exit(1);
+      });
       await this.client.connect();
 
       this.client.on('notification', async (msg) => {
@@ -55,6 +60,12 @@ export class BmFancyConfigService implements OnModuleInit, OnModuleDestroy {
           this.witeLabelService.fetchActiveWhiteLabels().catch((err) =>
             this.logger.error(`Failed to fetch active white labels: ${err.message}`, BmFancyConfigService.name)
           );
+        }
+
+        if (msg.channel == 'nav_wl_config_update') {
+          const payloadObject = JSON.parse(msg?.payload) 
+          this.logger.info(` on DB nav wl config update update ${ payloadObject }`, BmFancyConfigService.name)
+          // to do
         }
 
       });

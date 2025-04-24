@@ -7,7 +7,7 @@ import { Process, Processor } from '@nestjs/bull';
 import { Job } from 'bull';
 import { isEqual } from 'lodash';
 import { BookmakerMarket, BookmakerRunner, BookmakerRunnerStaus, BookMakersUpdate } from 'src/model/bookmaker';
-import { SettlementService } from './settlement.service';
+// import { SettlementService } from './settlement.service';
 import { BmFancyConfigService } from './bm.fancy.config.service';
 
 const { redisPubClientFE, sbHashKey, dragonflyClient } = configuration;
@@ -21,7 +21,7 @@ export class BookMakerUpdateService {
         private readonly cacheService: CacheService,
         private logger: LoggerService,
         private whiteLabelService: WhiteLabelService,
-        private settlementService: SettlementService,
+        // private settlementService: SettlementService,
         private bmFacnyConfigService: BmFancyConfigService
     ) {
     }
@@ -107,11 +107,11 @@ export class BookMakerUpdateService {
                         })
                     );
 
-                if (changedRunners.length > 0) {
-                    const settledRunners = changedRunners?.filter(runner => runner.status == BookmakerRunnerStaus.LOSER || runner.status == BookmakerRunnerStaus.WINNER || runner.status == BookmakerRunnerStaus.REMOVED);
-                    Promise.all(settledRunners.map(runner => this.settlementService.bookMakerBetSettlement(newBookMaker.marketId,
-                        newBookMaker.providerId, runner, (newBookMaker.status)))).catch(err => this.logger.error("Settlement error:", err));
-                }
+                // if (changedRunners.length > 0) {
+                //     const settledRunners = changedRunners?.filter(runner => runner.status == BookmakerRunnerStaus.LOSER || runner.status == BookmakerRunnerStaus.WINNER || runner.status == BookmakerRunnerStaus.REMOVED);
+                //     Promise.all(settledRunners.map(runner => this.settlementService.bookMakerBetSettlement(newBookMaker.marketId,
+                //         newBookMaker.providerId, runner, (newBookMaker.status)))).catch(err => this.logger.error("Settlement error:", err));
+                // }
 
             }
 

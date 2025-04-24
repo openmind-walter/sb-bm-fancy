@@ -1,3 +1,5 @@
+import { BettingType } from ".";
+
 export class EventResult {
     EVENT_ID: string;
     MARKET_ID: string;
@@ -6,6 +8,8 @@ export class EventResult {
     CLOSED_TIME: string;
     RESULT: any;
     SELECTION_ID: number;
+    OUTCOME: number;
+    BETTING_TYPE:BettingType
 
     constructor(
         EVENT_ID: string,
@@ -15,7 +19,8 @@ export class EventResult {
         PROVIDER: string,
         CLOSED_TIME: string,
         RESULT: any,
-
+        OUTCOME: number,
+        BETTING_TYPE:BettingType
     ) {
         this.EVENT_ID = EVENT_ID;
         this.MARKET_ID = MARKET_ID;
@@ -24,5 +29,7 @@ export class EventResult {
         this.CLOSED_TIME = CLOSED_TIME;
         this.RESULT = RESULT;
         this.SELECTION_ID = SELECTION_ID;
+        this.OUTCOME = OUTCOME;
+        this.BETTING_TYPE = BETTING_TYPE;
     }
 }
