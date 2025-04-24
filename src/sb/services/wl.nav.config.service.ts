@@ -2,7 +2,7 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
 import axios from 'axios';
 import { ConfigService } from '@nestjs/config';
-import { BMFancyHiddenNav, WLNavConfigResponse } from 'src/model/wlNavConfig';
+import { BMFancyHiddenNav, WLNavConfigResponse, WLNavConfigResponseUpdate } from 'src/model/wlNavConfig';
 import { FancyMarket, FancyMarketRunner } from 'src/model/fancy.market';
 import { BookmakerMarket } from 'src/model/bookmaker';
 
@@ -38,9 +38,9 @@ export class WhiteLabelNavConfigService implements OnModuleInit {
         this.hidenWhiteLabelNavs = this.hidenWhiteLabelNavs.filter((nav) => nav.id !== id);
         this.logger.info(`hiddden WhiteLabel Navs removed: id ${id}, ${this.hidenWhiteLabelNavs.length}`, WhiteLabelNavConfigService.name);
     }
-     addHiddenWhiteLabelsNav(nav: WLNavConfigResponse) {
-        this.hidenWhiteLabelNavs.push(new BMFancyHiddenNav(nav));
-        this.logger.info(`hiddden WhiteLabel Navs added: id ${nav.ID}, ${this.hidenWhiteLabelNavs.length}`, WhiteLabelNavConfigService.name);
+    addHiddenWhiteLabelsNav(nav: WLNavConfigResponseUpdate) {
+        this.hidenWhiteLabelNavs.push(BMFancyHiddenNav.mapUpdateToResponse(nav));
+        this.logger.info(`hiddden WhiteLabel Navs added: id ${nav.id}, ${this.hidenWhiteLabelNavs.length}`, WhiteLabelNavConfigService.name);
     }
 
 
