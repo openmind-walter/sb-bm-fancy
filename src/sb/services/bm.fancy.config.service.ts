@@ -69,7 +69,7 @@ export class BmFancyConfigService implements OnModuleInit, OnModuleDestroy {
           const payloadObject = JSON.parse(msg?.payload) as WLNavConfigUpdate;
           this.logger.info(` on DB nav wl config update update ${msg?.payload}`, BmFancyConfigService.name)
           if (payloadObject?.type == WLNavConfigUpdateType?.DELETE)
-            this.whiteLabelNavConfigService.removeHiddenWhiteLabelsNav(payloadObject?.nav_wl_config?.ID)
+            this.whiteLabelNavConfigService.removeHiddenWhiteLabelsNav(payloadObject?.nav_wl_config?.id)
           else if (payloadObject?.type == WLNavConfigUpdateType?.INSERT)
             this.whiteLabelNavConfigService.addHiddenWhiteLabelsNav(payloadObject?.nav_wl_config)
 

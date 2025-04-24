@@ -9,6 +9,19 @@ export interface WLNavConfigResponse {
     WHITE_LABEL_ID: number;
 }
 
+export interface WLNavConfigResponseUpdate {
+    created_on: string;
+    id: number;
+    is_visible: boolean;
+    market_type: string;
+    name: string;
+    nav_id: string;
+    type: BMFancyHiddenNavType;
+    white_label_id: number;
+}
+
+
+
 export enum WLNavConfigUpdateType {
     DELETE = 'DELETE',
     INSERT = 'INSERT',
@@ -17,7 +30,7 @@ export enum WLNavConfigUpdateType {
 
 export interface WLNavConfigUpdate {
     type: WLNavConfigUpdateType;
-    nav_wl_config: WLNavConfigResponse
+    nav_wl_config: WLNavConfigResponseUpdate
 }
 
 export enum BMFancyHiddenNavType {
@@ -46,4 +59,25 @@ export class BMFancyHiddenNav {
         this.MarketId = navId[1];
     }
 
-} 
+
+    static mapUpdateToResponse(update:  WLNavConfigResponseUpdate ): BMFancyHiddenNav
+    {
+        return new BMFancyHiddenNav({
+            ID: update.id,
+            NAME: update.name,
+            TYPE: update.type,
+            MARKET_TYPE: update.market_type,
+            WHITE_LABEL_ID: update.white_label_id,
+            NAV_ID: update.nav_id,
+            IS_VISIBLE: update.is_visible,
+            CREATED_ON: update.created_on
+        });
+    }
+
+
+    }
+
+
+
+
+

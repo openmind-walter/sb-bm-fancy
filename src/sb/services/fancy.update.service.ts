@@ -75,9 +75,9 @@ export class FancyUpdateService {
                     )
                 )
                 .map(runner => ({ ...runner, status: FancyRunnerStaus.CLOSED }));
+            const filteredFancyMarket = wl != 0 ? this.whiteLabelNavConfigService.checkHiddenNavForFacyMarket(fancyMarket, wl) : fancyMarket;
 
-
-            if (!fancyMarketHash || changedRunners.length > 0 || nonExistingRunners.length > 0) {
+            if (!fancyMarketHash || changedRunners.length > 0 || nonExistingRunners.length > 0 || (filteredFancyMarket?.runners?.length != fancyMarket?.runners?.length)) {
 
 
                 if (fancyMarket?.runners?.length > 0) {
@@ -97,8 +97,7 @@ export class FancyUpdateService {
                 );
 
                 if (wl != 0) {
-                    //filter out hidden navs and  set,  punlish
-                    const filteredFancyMarket = await this.whiteLabelNavConfigService.checkHiddenNavForFacyMarket(updatedFancyMarket, wl);
+           
                     await this.cacheService.hset(dragonflyClient, sbHashKey, field, JSON.stringify(filteredFancyMarket));
                     const filteredChangedRunners = this.whiteLabelNavConfigService.checkHiddenNavForFacyMarketRunners(fancyMarket.eventId, changedRunners, wl);
                     const filteredNonExistingRunners = this.whiteLabelNavConfigService.checkHiddenNavForFacyMarketRunners(fancyMarket.eventId, nonExistingRunners, wl);
