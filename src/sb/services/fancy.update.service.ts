@@ -78,8 +78,6 @@ export class FancyUpdateService {
             const filteredFancyMarket = wl != 0 ? this.whiteLabelNavConfigService.checkHiddenNavForFacyMarket(fancyMarket, wl) : fancyMarket;
 
             if (!fancyMarketHash || changedRunners.length > 0 || nonExistingRunners.length > 0 || (filteredFancyMarket?.runners?.length != fancyMarket?.runners?.length)) {
-
-
                 if (fancyMarket?.runners?.length > 0) {
                     const updatedStoreFancyMarket = this.mergeFancyStoreMarkets(
                         fancyMarket,
@@ -96,17 +94,18 @@ export class FancyUpdateService {
                     marketPubKey
                 );
 
-                if (wl != 0) {
-           
+                if (wl != 0) { 
                     await this.cacheService.hset(dragonflyClient, sbHashKey, field, JSON.stringify(filteredFancyMarket));
                     const filteredChangedRunners = this.whiteLabelNavConfigService.checkHiddenNavForFacyMarketRunners(fancyMarket.eventId, changedRunners, wl);
                     const filteredNonExistingRunners = this.whiteLabelNavConfigService.checkHiddenNavForFacyMarketRunners(fancyMarket.eventId, nonExistingRunners, wl);
-                    await this.cacheService.publish(
+                     await this.cacheService.publish(
                         redisPubClientFE,
                         marketPubKey,
                         JSON.stringify({ ...updatedFancyMarket, runners: changedRunners.length > 0 ? [...filteredChangedRunners, ...filteredNonExistingRunners] : filteredFancyMarket.runners })
                     );
                 }
+                else
+                await this.cacheService.hset(dragonflyClient, sbHashKey, field, JSON.stringify(updatedFancyMarket));
 
             }
 
