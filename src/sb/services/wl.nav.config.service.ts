@@ -41,7 +41,6 @@ export class WhiteLabelNavConfigService implements OnModuleInit {
     }
     addHiddenWhiteLabelsNav(nav: WLNavConfigResponseUpdate) {
         this.hidenWhiteLabelNavs.push(BMFancyHiddenNav.mapUpdateToResponse(nav));
-        console.log(JSON.stringify(this.hidenWhiteLabelNavs))
         this.logger.info(`hiddden WhiteLabel Navs added: id ${nav.id}, ${this.hidenWhiteLabelNavs.length}`, WhiteLabelNavConfigService.name);
     }
 
