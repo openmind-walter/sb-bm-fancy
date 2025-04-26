@@ -29,6 +29,7 @@ export interface BookmakerMarket {
     competition?: Competition;
     topic?: string;
     updatedAt?: string;
+    isVeiled?: number;
     runners: BookmakerRunner[];
 }
 

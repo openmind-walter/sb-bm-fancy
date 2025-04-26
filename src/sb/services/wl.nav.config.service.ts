@@ -80,8 +80,13 @@ export class WhiteLabelNavConfigService implements OnModuleInit {
 
 
 
-    async updateMinMaxBetSizeBookmakerMarket(market: BookmakerMarket, whiteLabelId: number) {
-        //to  do
+    checkHiddenNavForBookmakerMarket(market: BookmakerMarket, whiteLabelId: number): BookmakerMarket {
+        const hidden = this.hidenWhiteLabelNavs.some(n =>
+            n.MarketId == market.providerId &&
+            market.eventId == n.eventId &&
+            (n.whiteLabelId == 0 || n.whiteLabelId == whiteLabelId)
+        )
+        return { ...market, isVeiled: hidden ? 1 : 0 };
     }
 
 
