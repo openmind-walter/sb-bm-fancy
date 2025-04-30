@@ -7,8 +7,8 @@ import { Process, Processor } from '@nestjs/bull';
 import { Job } from 'bull';
 import { isEqual } from 'lodash';
 import { BookmakerMarket, BookmakerRunner, BookmakerRunnerStaus, BookMakersUpdate } from 'src/model/bookmaker';
-import { SettlementService } from './settlement.service';
 import { BmFancyConfigService } from './bm.fancy.config.service';
+import { WhiteLabelNavConfigService } from './wl.nav.config.service';
 
 const { redisPubClientFE, sbHashKey, dragonflyClient } = configuration;
 
@@ -21,7 +21,7 @@ export class BookMakerUpdateService {
         private readonly cacheService: CacheService,
         private logger: LoggerService,
         private whiteLabelService: WhiteLabelService,
-        private settlementService: SettlementService,
+        private whiteLabelNavConfigService: WhiteLabelNavConfigService,
         private bmFacnyConfigService: BmFancyConfigService
     ) {
     }
@@ -52,12 +52,11 @@ export class BookMakerUpdateService {
                             for (let i = 0; i < wls.length; i++) {
 
                                 const wlbookmakers = bookMakersUpdate.bookMakers
-                                // await this.whiteLabelService.filterWLBookmakers(wls[i], bookMakersUpdate.bookMakers);
-
                                 await Promise.all(
                                     wlbookmakers.map(async (bookMaker: BookmakerMarket) => {
-                                        const configMarket = await this.bmFacnyConfigService.updateMinMaxBetSizeBookmakerMarket(bookMaker, wls[i]);
-                                        this.updateBookMakerMarketHash(configMarket, wls[i])
+                                        const marketUpdateMinMax = await this.bmFacnyConfigService.updateMinMaxBetSizeBookmakerMarket(bookMaker, wls[i]);
+                                        const checkVeiledMarket = this.whiteLabelNavConfigService.checkHiddenNavForBookmakerMarket(marketUpdateMinMax, wls[i]);
+                                        this.updateBookMakerMarketHash(checkVeiledMarket, wls[i])
                                     }));
                             }
                         } catch (error) {
@@ -97,7 +96,7 @@ export class BookMakerUpdateService {
                     marketPubKey
                 );
                 await this.cacheService.hset(dragonflyClient, sbHashKey, field, JSON.stringify(updatedBookMakerMarket));
-                if (wl != 0)
+                if (wl != 0 && newBookMaker?.isVeiled != 1)
                     await this.cacheService.publish(
                         redisPubClientFE,
                         marketPubKey,
@@ -106,12 +105,6 @@ export class BookMakerUpdateService {
                             runners: this.filterOutSettledRunners(changedRunners.length > 0 ? changedRunners : updatedBookMakerMarket.runners)
                         })
                     );
-
-                if (changedRunners.length > 0) {
-                    const settledRunners = changedRunners?.filter(runner => runner.status == BookmakerRunnerStaus.LOSER || runner.status == BookmakerRunnerStaus.WINNER || runner.status == BookmakerRunnerStaus.REMOVED);
-                    Promise.all(settledRunners.map(runner => this.settlementService.bookMakerBetSettlement(newBookMaker.marketId,
-                        newBookMaker.providerId, runner, (newBookMaker.status)))).catch(err => this.logger.error("Settlement error:", err));
-                }
 
             }
 
