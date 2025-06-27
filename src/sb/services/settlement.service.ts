@@ -91,7 +91,7 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
                 const bookMakerMarketHash = await this.cacheService.hGet(dragonflyClient, sbHashKey, field);
                 const bookMaker = bookMakerMarketHash ? JSON.parse(bookMakerMarketHash) as BookmakerMarket : null;
 
-          
+
                 const marketOutcome = marketOutcomes.find(m => m.event_id == Number(bet.EVENT_ID) && m.market_id?.toString() == bet.PROVIDER_ID);
                 if (marketOutcome) {
                     if (bookMaker) await this.closeBookmakerMarket(bookMaker);
@@ -107,7 +107,7 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
                     continue;
                 }
 
-  
+
             }
         } catch (error) {
             this.logger.error(`Error checking bookmaker settlement: ${error.message}`, SettlementService.name);
@@ -137,20 +137,20 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
                         m.market_type == MarketOutComeType.FANCY)
                     if (marketOutCome) {
                         const result = Number(marketOutCome.result);
-                         const price = Number(bet.PRICE);
+                        const price = Number(bet.PRICE);
                         if (result == -1) {
                             this.logger.info(`on fancy bet settlement id: ${bet?.ID}, side: ${bet?.SIDE} ,price: ${bet?.PRICE} , outcome result : ${marketOutCome.result} ,result ${SettlementResult.VOIDED}, event id ${bet?.EVENT_ID} ,selection id ${bet?.SELECTION_ID} `, SettlementService.name)
-                       
+
                         } else if (
                             (bet.SIDE == SIDE.BACK && result >= price) ||
                             (bet.SIDE == SIDE.LAY && result < price)) {
                             this.logger.info(`on fancy bet settlement id: ${bet?.ID}, side: ${bet?.SIDE} ,price: ${bet?.PRICE} , outcome result : ${marketOutCome.result} ,result ${SettlementResult.WON}, event id ${bet?.EVENT_ID} ,selection id ${bet?.SELECTION_ID} `, SettlementService.name)
-                          
+
                         }
-                        else 
+                        else
                             this.logger.info(`on fancy bet settlement id: ${bet?.ID} ,side: ${bet?.SIDE}, price: ${bet?.PRICE} , outcome result : ${marketOutCome.result} ,result ${SettlementResult.LOST}, event id ${bet?.EVENT_ID} ,selection id ${bet?.SELECTION_ID} `, SettlementService.name)
-                            
-                        
+
+
 
 
                         await this.saveSettlementResult(bet.EVENT_ID, bet.MARKET_ID, bet.SELECTION_ID, bet.PROVIDER_ID, marketOutCome, result, BettingType.FANCY);
@@ -194,11 +194,27 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
             if (response?.data.status != 'ok') {
                 this.logger.error(`Error on  saveSettlementResult: ${response?.data} ,${JSON.stringify(eventResult)}`, SettlementService.name);
             }
+            else
+                await this.updateSettlementResultSB();
         } catch (error) {
             this.logger.error(`Error on  saveSettlementResult: ${error}`, SettlementService.name);
         }
 
     }
+
+    async updateSettlementResultSB() {
+        try {
+            const url = `${process.env.API_SERVER_URL}/v1/api/settlement_sb`;
+            const response = await axios.post(url)
+            if (response?.data.status != 'ok') {
+                this.logger.error(`Error on  saveSettlementResult: ${response?.data}`, SettlementService.name);
+            }
+        } catch (error) {
+            this.logger.error(`Error on udate Settlement SB: ${error}`, SettlementService.name);
+        }
+    }
+
+
 
     async getBookmakerMarketFromSB(eventId, providerId) {
         try {
