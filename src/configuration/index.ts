@@ -12,5 +12,6 @@ export default {
   redisPubClientFE: 'redisFEclientPub',
   sbHashKey: 'sb_hash_set',
   serviceId: 'SB001',
-  defultWhiteLabel: { ID: 0, DOMAIN_NAME: '' } as WhiteLabel
+  defultWhiteLabel: { ID: 0, DOMAIN_NAME: '' } as WhiteLabel,
+   mnHashKey: 'mn_hash_set'
 }

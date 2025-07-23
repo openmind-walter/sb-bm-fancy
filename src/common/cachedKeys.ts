@@ -17,6 +17,10 @@ export class CachedKeys {
   static getBookMakerPub(market_id, wl: number, serviceId, provider_id) {
     return `sb_${market_id}_${wl}_${serviceId}_${provider_id}`;
   }
+
+  static getManualFancyHashField(eventId, wl) {
+    return `manual_fancy_${eventId}_${wl}`;
+  }
 }
 
 

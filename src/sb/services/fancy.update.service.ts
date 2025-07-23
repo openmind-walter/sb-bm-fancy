@@ -51,7 +51,13 @@ export class FancyUpdateService {
     private async updateFancyMarketHash(fancyMarket: FancyMarket, wl: number): Promise<FancyMarket | null> {
         try {
 
-
+            //upadate manual fancy market if wl is  not 0
+            if (wl != 0) {
+                const manualFancyMarket = await this.getManualFancyMarket(fancyMarket.eventId, wl);
+                if (manualFancyMarket?.length) {
+                    fancyMarket.runners = this.mergeFancyMarketRunners(fancyMarket.runners, manualFancyMarket);
+                }
+            }
             const serviceId = `${wl}-${fancyMarket.serviceId}`;
             const field = CachedKeys.getFancyHashField(fancyMarket.eventId, serviceId, fancyMarket.providerId);
             const fieldStore = CachedKeys.getFancyStoreHashField(fancyMarket.eventId, serviceId, fancyMarket.providerId);
@@ -190,7 +196,39 @@ export class FancyUpdateService {
     }
 
 
+   private  async getManualFancyMarket(eventId: string, wl: number): Promise<FancyMarketRunner[] | null> {
+        try {
+            const field = CachedKeys.getManualFancyHashField(eventId, wl);
+            const cachedData = await this.cacheService.hGet(dragonflyClient, configuration.mnHashKey, field);
+            if (!cachedData) return null;
+
+            if (cachedData.length > 0) {
+                try {
+                    return JSON.parse(cachedData) as FancyMarketRunner[];
+                } catch (error) {
+                    this.logger.error(`Error parsing manual fancy market data: ${error.message}`, FancyUpdateService.name);
+                    return null;
+                }
+            }
+
+        } catch (error) {
+            this.logger.error(`Error  getManualFancyMarket( manual fancy market data: ${error.message}`, FancyUpdateService.name);
+            return null;
+        }
+
+    }
+
+    private mergeFancyMarketRunners(
+        oldList: FancyMarketRunner[],
+        newList: FancyMarketRunner[]
+    ): FancyMarketRunner[] {
+        const newIds = new Set(newList.map(r => r.selectionId));
+
+        // Remove any old items that are replaced
+        const filteredOld = oldList.filter(runner => !newIds.has(runner.selectionId));
+
+        // New list should appear on top, in same order
+        return [...newList, ...filteredOld];
+    }
 }
-
-
 
