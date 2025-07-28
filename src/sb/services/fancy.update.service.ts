@@ -218,17 +218,37 @@ export class FancyUpdateService {
 
     }
 
-    private mergeFancyMarketRunners(
-        oldList: FancyMarketRunner[],
-        newList: FancyMarketRunner[]
-    ): FancyMarketRunner[] {
-        const newIds = new Set(newList.map(r => r.selectionId));
+private mergeFancyMarketRunners(
+    oldList: FancyMarketRunner[],
+    newList: FancyMarketRunner[]
+): FancyMarketRunner[] {
+    const mergedMap = new Map<number, FancyMarketRunner>();
 
-        // Remove any old items that are replaced
-        const filteredOld = oldList.filter(runner => !newIds.has(runner.selectionId));
-
-        // New list should appear on top, in same order
-        return [...newList, ...filteredOld];
+    // Add newList items first (these will take precedence)
+    for (const runner of newList) {
+        mergedMap.set(runner.selectionId, runner);
     }
+
+    // Add oldList items if they aren't already in the map
+    for (const runner of oldList) {
+        if (!mergedMap.has(runner.selectionId)) {
+            mergedMap.set(runner.selectionId, runner);
+        }
+    }
+
+    // Maintain order: newList items first, then remaining from oldList
+    const seen = new Set<number>();
+    const result: FancyMarketRunner[] = [];
+
+    for (const runner of [...newList, ...oldList]) {
+        if (!seen.has(runner.selectionId)) {
+            seen.add(runner.selectionId);
+            result.push(mergedMap.get(runner.selectionId)!);
+        }
+    }
+
+    return result;
+}
+
 }
 
