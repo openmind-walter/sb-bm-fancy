@@ -219,36 +219,35 @@ export class FancyUpdateService {
     }
 
 private mergeFancyMarketRunners(
-    oldList: FancyMarketRunner[],
-    newList: FancyMarketRunner[]
+  oldList: FancyMarketRunner[],
+  newList: FancyMarketRunner[]
 ): FancyMarketRunner[] {
-    const mergedMap = new Map<number, FancyMarketRunner>();
+  const newMap = new Map<number, FancyMarketRunner>(
+    newList.map(r => [r.selectionId, r])
+  );
 
-    // Add newList items first (these will take precedence)
-    for (const runner of newList) {
-        mergedMap.set(runner.selectionId, runner);
+  const result: FancyMarketRunner[] = [];
+  const seen = new Set<number>();
+
+  for (const oldRunner of oldList) {
+    const selectionId = oldRunner.selectionId;
+    if (newMap.has(selectionId)) {
+      result.push(newMap.get(selectionId)!); // Replace
+    } else {
+      result.push(oldRunner); // Keep old
     }
+    seen.add(selectionId);
+  }
 
-    // Add oldList items if they aren't already in the map
-    for (const runner of oldList) {
-        if (!mergedMap.has(runner.selectionId)) {
-            mergedMap.set(runner.selectionId, runner);
-        }
+  for (const newRunner of newList) {
+    if (!seen.has(newRunner.selectionId)) {
+      result.push(newRunner); // Add new
     }
+  }
 
-    // Maintain order: newList items first, then remaining from oldList
-    const seen = new Set<number>();
-    const result: FancyMarketRunner[] = [];
-
-    for (const runner of [...newList, ...oldList]) {
-        if (!seen.has(runner.selectionId)) {
-            seen.add(runner.selectionId);
-            result.push(mergedMap.get(runner.selectionId)!);
-        }
-    }
-
-    return result;
+  return result;
 }
+
 
 }
 
