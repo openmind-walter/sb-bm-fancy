@@ -54,9 +54,10 @@ export class FancyUpdateService {
             //upadate manual fancy market if wl is  not 0
             if (wl != 0) {
                 const manualFancyMarket = await this.getManualFancyMarket(fancyMarket.eventId, wl);
-                if (manualFancyMarket?.length) {
-                    fancyMarket.runners = this.mergeFancyMarketRunners(fancyMarket.runners, manualFancyMarket);
-                }
+
+                fancyMarket.runners = manualFancyMarket?.length ? this.mergeFancyMarketRunners(fancyMarket.runners, manualFancyMarket)
+                    : fancyMarket.runners;
+
             }
             const serviceId = `${wl}-${fancyMarket.serviceId}`;
             const field = CachedKeys.getFancyHashField(fancyMarket.eventId, serviceId, fancyMarket.providerId);
@@ -196,7 +197,7 @@ export class FancyUpdateService {
     }
 
 
-   private  async getManualFancyMarket(eventId: string, wl: number): Promise<FancyMarketRunner[] | null> {
+    private async getManualFancyMarket(eventId: string, wl: number): Promise<FancyMarketRunner[] | null> {
         try {
             const field = CachedKeys.getManualFancyHashField(eventId, wl);
             const cachedData = await this.cacheService.hGet(dragonflyClient, configuration.mnHashKey, field);
@@ -218,37 +219,37 @@ export class FancyUpdateService {
 
     }
 
-private mergeFancyMarketRunners(
-  oldList: FancyMarketRunner[],
-  newList: FancyMarketRunner[]
-): FancyMarketRunner[] {
+    private mergeFancyMarketRunners(
+        oldList: FancyMarketRunner[],
+        newList: FancyMarketRunner[]
+    ): FancyMarketRunner[] {
+        return oldList
 
-    return  oldList;
-  const newMap = new Map<number, FancyMarketRunner>(
-    newList.map(r => [r.selectionId, r])
-  );
+        const newMap = new Map<number, FancyMarketRunner>(
+            newList.map(r => [r.selectionId, r])
+        );
 
-  const result: FancyMarketRunner[] = [];
-  const seen = new Set<number>();
+        const result: FancyMarketRunner[] = [];
+        const seen = new Set<number>();
 
-  for (const oldRunner of oldList) {
-    const selectionId = oldRunner.selectionId;
-    if (newMap.has(selectionId)) {
-      result.push(newMap.get(selectionId)!); // Replace
-    } else {
-      result.push(oldRunner); // Keep old
+        for (const oldRunner of oldList) {
+            const selectionId = oldRunner.selectionId;
+            if (newMap.has(selectionId)) {
+                result.push(newMap.get(selectionId)!); // Replace
+            } else {
+                result.push(oldRunner); // Keep old
+            }
+            seen.add(selectionId);
+        }
+
+        for (const newRunner of newList) {
+            if (!seen.has(newRunner.selectionId)) {
+                result.push(newRunner); // Add new
+            }
+        }
+
+        return result;
     }
-    seen.add(selectionId);
-  }
-
-  for (const newRunner of newList) {
-    if (!seen.has(newRunner.selectionId)) {
-      result.push(newRunner); // Add new
-    }
-  }
-
-  return result;
-}
 
 
 }
