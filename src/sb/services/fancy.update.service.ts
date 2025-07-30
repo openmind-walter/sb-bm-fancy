@@ -52,13 +52,13 @@ export class FancyUpdateService {
         try {
 
             //upadate manual fancy market if wl is  not 0
-            if (wl != 0) {
+            if (wl !== 0) {
                 const manualFancyMarket = await this.getManualFancyMarket(fancyMarket.eventId, wl);
-
-                fancyMarket.runners = manualFancyMarket?.length ? this.mergeFancyMarketRunners(fancyMarket.runners, manualFancyMarket)
-                    : fancyMarket.runners;
-
+                if (manualFancyMarket?.length > 0) {
+                    fancyMarket.runners = this.mergeManualFancyMarketRunners(fancyMarket.runners, manualFancyMarket);
+                }
             }
+
             const serviceId = `${wl}-${fancyMarket.serviceId}`;
             const field = CachedKeys.getFancyHashField(fancyMarket.eventId, serviceId, fancyMarket.providerId);
             const fieldStore = CachedKeys.getFancyStoreHashField(fancyMarket.eventId, serviceId, fancyMarket.providerId);
@@ -219,11 +219,10 @@ export class FancyUpdateService {
 
     }
 
-    private mergeFancyMarketRunners(
+    private mergeManualFancyMarketRunners(
         oldList: FancyMarketRunner[],
         newList: FancyMarketRunner[]
     ): FancyMarketRunner[] {
-        return oldList
 
         const newMap = new Map<number, FancyMarketRunner>(
             newList.map(r => [r.selectionId, r])
