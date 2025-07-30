@@ -222,6 +222,8 @@ private mergeFancyMarketRunners(
   oldList: FancyMarketRunner[],
   newList: FancyMarketRunner[]
 ): FancyMarketRunner[] {
+
+    return  oldList;
   const newMap = new Map<number, FancyMarketRunner>(
     newList.map(r => [r.selectionId, r])
   );
