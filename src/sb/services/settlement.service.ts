@@ -71,12 +71,12 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
 
 
     async getBookmakerPenndingbet(all?) {
+        const { serviceId } = configuration;
+        const URL = `${process.env.API_SERVER_URL}/v1/api/sb_placebet/pending/${all ? 'by_betting_service' : 'betting_service'}/${BettingType.BOOKMAKER}/${serviceId}`
         try {
-            const { serviceId } = configuration;
-            const response = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sb_placebet/pending/${all ? 'by_betting_service' : 'betting_service'}/${BettingType.BOOKMAKER}/${serviceId}`))?.data;
-
+            const response = (await axios.get(URL))?.data;
             if (!response?.result || response?.status === "error") {
-                this.logger.error(`Error fetching SB pending bets: ${response?.status}`, SettlementService.name);
+                this.logger.error(`Error fetching SB pending bets:  ${response?.status} ${URL}`, SettlementService.name);
                 return;
             }
             return (response?.result || []) as PendingBet[];
