@@ -81,7 +81,7 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
             }
             return (response?.result || []) as PendingBet[];
         } catch (error) {
-            this.logger.error(`Error fetching SB pending bets: ${error.message}`, SettlementService.name);
+            this.logger.error(`Error fetching SB pending bets: ${error.message} ${URL}`, SettlementService.name);
 
             return [];
         }
