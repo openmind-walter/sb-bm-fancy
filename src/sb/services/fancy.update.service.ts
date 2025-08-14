@@ -51,6 +51,13 @@ export class FancyUpdateService {
     private async updateFancyMarketHash(fancyMarket: FancyMarket, wl: number): Promise<FancyMarket | null> {
         try {
 
+            //upadate manual fancy market if wl is  not 0
+            if (wl !== 0) {
+                const manualFancyMarket = await this.getManualFancyMarket(fancyMarket.eventId, wl);
+                if (manualFancyMarket?.length > 0) {
+                    fancyMarket.runners = this.mergeManualFancyMarketRunners(fancyMarket.runners, manualFancyMarket);
+                }
+            }
 
             const serviceId = `${wl}-${fancyMarket.serviceId}`;
             const field = CachedKeys.getFancyHashField(fancyMarket.eventId, serviceId, fancyMarket.providerId);
@@ -190,7 +197,59 @@ export class FancyUpdateService {
     }
 
 
+    private async getManualFancyMarket(eventId: string, wl: number): Promise<FancyMarketRunner[] | null> {
+        try {
+            const field = CachedKeys.getManualFancyHashField(eventId, wl);
+            const cachedData = await this.cacheService.hGet(dragonflyClient, configuration.mnHashKey, field);
+            if (!cachedData) return null;
+
+            if (cachedData.length > 0) {
+                try {
+                    return JSON.parse(cachedData) as FancyMarketRunner[];
+                } catch (error) {
+                    this.logger.error(`Error parsing manual fancy market data: ${error.message}`, FancyUpdateService.name);
+                    return null;
+                }
+            }
+
+        } catch (error) {
+            this.logger.error(`Error  getManualFancyMarket( manual fancy market data: ${error.message}`, FancyUpdateService.name);
+            return null;
+        }
+
+    }
+
+    private mergeManualFancyMarketRunners(
+        oldList: FancyMarketRunner[],
+        newList: FancyMarketRunner[]
+    ): FancyMarketRunner[] {
+
+        const newMap = new Map<number, FancyMarketRunner>(
+            newList.map(r => [r.selectionId, r])
+        );
+
+        const result: FancyMarketRunner[] = [];
+        const seen = new Set<number>();
+
+        for (const oldRunner of oldList) {
+            const selectionId = oldRunner.selectionId;
+            if (newMap.has(selectionId)) {
+                result.push(newMap.get(selectionId)!); // Replace
+            } else {
+                result.push(oldRunner); // Keep old
+            }
+            seen.add(selectionId);
+        }
+
+        for (const newRunner of newList) {
+            if (!seen.has(newRunner.selectionId)) {
+                result.push(newRunner); // Add new
+            }
+        }
+
+        return result;
+    }
+
+
 }
-
-
 
