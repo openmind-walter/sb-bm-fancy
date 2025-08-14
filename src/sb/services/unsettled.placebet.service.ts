@@ -36,7 +36,7 @@ export class UnSettledPlacebetService implements OnModuleInit {
     private async checkUnsettledFancyBets() {
 
         try {
-            let bets = await this.settlementService.getFancyPenndingbet();
+            let bets = await this.settlementService.getFancyPenndingbet(true);
             bets = bets.filter(bet => bet.SELECTION_ID.toString().length < 8)
             if (!bets || bets?.length === 0) return;
             const closedEvents = await this.getClosedEvents(Array.from(new Set(bets.map(bet => bet.EVENT_ID))));
