@@ -11,6 +11,7 @@ import { SBUpdateService } from './services/sb.update.service';
 import { SettlementService } from './services/settlement.service';
 import { BmFancyConfigService } from './services/bm.fancy.config.service';
 import { WhiteLabelNavConfigService } from './services/wl.nav.config.service';
+import { UnSettledPlacebetService } from './services/unsettled.placebet.service';
 
 
 @Module({
@@ -53,7 +54,8 @@ import { WhiteLabelNavConfigService } from './services/wl.nav.config.service';
         SBUpdateService,
         SettlementService,
         BmFancyConfigService,
-        WhiteLabelNavConfigService
+        WhiteLabelNavConfigService,
+        UnSettledPlacebetService
     ],
 })
 export class SbModule { }

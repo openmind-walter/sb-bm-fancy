@@ -39,7 +39,7 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
     private isCheckingFancy = false;
     private isCheckingBookmaker = false;
 
-    async checkSettlement() {
+    private async checkSettlement() {
         await this.checkBookMakerSettlement();
         await this.checkFancyOutcome();
 
@@ -70,17 +70,49 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
     }
 
 
-    private async checkBookMakerSettlement() {
+    async getBookmakerPenndingbet(all?) {
         try {
             const { serviceId } = configuration;
-            const response = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sb_placebet/pending/betting_service/${BettingType.BOOKMAKER}/${serviceId}`))?.data;
+            const response = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sb_placebet/pending/${all?'by_betting_service':'betting_service'}/${BettingType.BOOKMAKER}/${serviceId}`))?.data;
 
             if (!response?.result || response?.status === "error") {
                 this.logger.error(`Error fetching SB pending bets: ${response?.status}`, SettlementService.name);
                 return;
             }
+            return (response?.result || []) as PendingBet[];
+        } catch (error) {
+            this.logger.error(`Error fetching SB pending bets: ${error.message}`, SettlementService.name);
 
-            const pendingBets = (response?.result || []) as PendingBet[];
+            return [];
+        }
+    }
+
+
+
+
+    async getFancyPenndingbet(all?) {
+        try {
+            const response = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sb_placebet/pending/${all?'by_betting_service':'betting_service'}/${BettingType.FANCY}`))?.data;
+
+            if (!response?.result || response?.status === "error") {
+                this.logger.error(`Error fetching SB pending bets: ${response?.status}`, SettlementService.name);
+                return;
+            }
+            return (response?.result || []) as PendingBet[];
+        } catch (error) {
+            this.logger.error(`Error fetching SB pending bets: ${error.message}`, SettlementService.name);
+
+            return [];
+        }
+    }
+
+
+
+
+    private async checkBookMakerSettlement() {
+        try {
+
+            const pendingBets = await this.getBookmakerPenndingbet();
             if (pendingBets.length === 0) return;
 
             // Fetch market outcomes once and filter for BM type
@@ -118,44 +150,39 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
 
 
 
-    async checkFancyOutcome() {
+    private async checkFancyOutcome() {
         try {
-            const respose = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sb_placebet/pending/betting_type/${BettingType.FANCY}`))?.data;
+            const penndingFancyBets = await this.getFancyPenndingbet();
 
-            if (!respose?.result || respose?.status == "error") {
-                this.logger.error(`Error on get SB pennding  bets from DB on check settlement : ${respose?.status}`, SettlementService.name);
-            }
-            else {
-                const penndingFancyBets = (respose?.result || []) as PendingBet[];
-                // this.logger.info(`Check fancy Settlement : ${penndingFancyBets?.length}`, SettlementService.name);
-                if (penndingFancyBets?.length == 0) return;
-                const marketOutComes = await this.getMarketOutCome();
-                if (marketOutComes?.length == 0) return;
+            if (penndingFancyBets.length === 0) return;
 
-                for (const bet of penndingFancyBets) {
-                    const marketOutCome = marketOutComes.find(m => m?.event_id == Number(bet?.EVENT_ID) && m?.market_id == bet?.SELECTION_ID &&
-                        m.market_type == MarketOutComeType.FANCY)
-                    if (marketOutCome) {
-                        const result = Number(marketOutCome.result);
-                        const price = Number(bet.PRICE);
-                        if (result == -1) {
-                            this.logger.info(`on fancy bet settlement id: ${bet?.ID}, side: ${bet?.SIDE} ,price: ${bet?.PRICE} , outcome result : ${marketOutCome.result} ,result ${SettlementResult.VOIDED}, event id ${bet?.EVENT_ID} ,selection id ${bet?.SELECTION_ID} `, SettlementService.name)
+            // this.logger.info(`Check fancy Settlement : ${penndingFancyBets?.length}`, SettlementService.name);
+            if (penndingFancyBets?.length == 0) return;
+            const marketOutComes = await this.getMarketOutCome();
+            if (marketOutComes?.length == 0) return;
 
-                        } else if (
-                            (bet.SIDE == SIDE.BACK && result >= price) ||
-                            (bet.SIDE == SIDE.LAY && result < price)) {
-                            this.logger.info(`on fancy bet settlement id: ${bet?.ID}, side: ${bet?.SIDE} ,price: ${bet?.PRICE} , outcome result : ${marketOutCome.result} ,result ${SettlementResult.WON}, event id ${bet?.EVENT_ID} ,selection id ${bet?.SELECTION_ID} `, SettlementService.name)
+            for (const bet of penndingFancyBets) {
+                const marketOutCome = marketOutComes.find(m => m?.event_id == Number(bet?.EVENT_ID) && m?.market_id == bet?.SELECTION_ID &&
+                    m.market_type == MarketOutComeType.FANCY)
+                if (marketOutCome) {
+                    const result = Number(marketOutCome.result);
+                    const price = Number(bet.PRICE);
+                    if (result == -1) {
+                        this.logger.info(`on fancy bet settlement id: ${bet?.ID}, side: ${bet?.SIDE} ,price: ${bet?.PRICE} , outcome result : ${marketOutCome.result} ,result ${SettlementResult.VOIDED}, event id ${bet?.EVENT_ID} ,selection id ${bet?.SELECTION_ID} `, SettlementService.name)
 
-                        }
-                        else
-                            this.logger.info(`on fancy bet settlement id: ${bet?.ID} ,side: ${bet?.SIDE}, price: ${bet?.PRICE} , outcome result : ${marketOutCome.result} ,result ${SettlementResult.LOST}, event id ${bet?.EVENT_ID} ,selection id ${bet?.SELECTION_ID} `, SettlementService.name)
+                    } else if (
+                        (bet.SIDE == SIDE.BACK && result >= price) ||
+                        (bet.SIDE == SIDE.LAY && result < price)) {
+                        this.logger.info(`on fancy bet settlement id: ${bet?.ID}, side: ${bet?.SIDE} ,price: ${bet?.PRICE} , outcome result : ${marketOutCome.result} ,result ${SettlementResult.WON}, event id ${bet?.EVENT_ID} ,selection id ${bet?.SELECTION_ID} `, SettlementService.name)
 
-
-
-
-                        await this.saveSettlementResult(bet.EVENT_ID, bet.MARKET_ID, bet.SELECTION_ID, bet.PROVIDER_ID, marketOutCome, result, BettingType.FANCY);
                     }
+                    else
+                        this.logger.info(`on fancy bet settlement id: ${bet?.ID} ,side: ${bet?.SIDE}, price: ${bet?.PRICE} , outcome result : ${marketOutCome.result} ,result ${SettlementResult.LOST}, event id ${bet?.EVENT_ID} ,selection id ${bet?.SELECTION_ID} `, SettlementService.name)
 
+
+
+
+                    await this.saveSettlementResult(bet.EVENT_ID, bet.MARKET_ID, bet.SELECTION_ID, bet.PROVIDER_ID, marketOutCome, result, BettingType.FANCY);
                 }
 
             }
@@ -167,7 +194,7 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
 
     }
 
-    async getMarketOutCome() {
+    private async getMarketOutCome() {
         try {
 
             const outcomeResponse = (await axios.get(`${this.configService.get("PROVIDER_SB_ENDPOINT")}/get-latest-results`))?.data;
@@ -184,7 +211,7 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
 
     }
 
-    async saveSettlementResult(EVENT_ID: string, MARKET_ID: string, SELECTION_ID: number, PROVIDER_ID, RESULT: any, OUTCOME, BETTING_TYPE) {
+    private async saveSettlementResult(EVENT_ID: string, MARKET_ID: string, SELECTION_ID: number, PROVIDER_ID, RESULT: any, OUTCOME, BETTING_TYPE) {
 
         try {
             const closed_time = new Date().toISOString();
@@ -202,7 +229,7 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
 
     }
 
-    async updateSettlementResultSB() {
+    private async updateSettlementResultSB() {
         try {
             const url = `${process.env.API_SERVER_URL}/v1/api/settlement_sb`;
             const response = await axios.post(url)
@@ -218,7 +245,6 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
 
     async getBookmakerMarketFromSB(eventId, providerId) {
         try {
-
             const bmResponse = (await axios.get(`${this.configService.get("SB_REST_SERVER_URL")}/sb/bm/event-bookmaker/${eventId}/${providerId}`))?.data;
             return (bmResponse?.data ? bmResponse?.data : null) as BookmakerMarket;
 
@@ -228,7 +254,7 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
     }
 
 
-    async closeBookmakerMarket(bookMaker: BookmakerMarket) {
+    private async closeBookmakerMarket(bookMaker: BookmakerMarket) {
         try {
             const { redisPubClientFE } = configuration;
             const updatedRunner: BookmakerRunner[] = bookMaker.runners.map(runner => ({
