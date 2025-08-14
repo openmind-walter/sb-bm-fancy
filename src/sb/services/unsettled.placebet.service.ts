@@ -37,7 +37,7 @@ export class UnSettledPlacebetService implements OnModuleInit {
 
         try {
             let bets = await this.settlementService.getFancyPenndingbet();
-            bets=bets.filter(bet=>bet.SELECTION_ID.toString().length<8)
+            bets = bets.filter(bet => bet.SELECTION_ID.toString().length < 8)
             if (!bets || bets?.length === 0) return;
             const closedEvents = await this.getClosedEvents(Array.from(new Set(bets.map(bet => bet.EVENT_ID))));
             let unsettledBets = bets.filter(bet => closedEvents.includes(bet.EVENT_ID));
@@ -68,7 +68,7 @@ export class UnSettledPlacebetService implements OnModuleInit {
             unsettledBets = unsettledBets.filter(bet => savedUnsettledBets.find(b => b.EVENT_ID == bet.EVENT_ID &&
                 b.MARKET_ID == bet.MARKET_ID && b.SELECTION_ID == bet.SELECTION_ID) === undefined)
             if (unsettledBets.length === 0) return;
-            await Promise.all(unsettledBets.map(bet => this.saveUnSettled(bet.EVENT_ID, bet.MARKET_ID, bet.SELECTION_ID, bet.PROVIDER_ID, bet.SERVICE_ID, BettingType.BOOKMAKER,bet.ID)));
+            await Promise.all(unsettledBets.map(bet => this.saveUnSettled(bet.EVENT_ID, bet.MARKET_ID, bet.SELECTION_ID, bet.PROVIDER_ID, bet.SERVICE_ID, BettingType.BOOKMAKER, bet.ID)));
             this.logger.info(`Unsettled Bookmaker bets saved: ${unsettledBets.length}`, UnSettledPlacebetService.name);
         } catch (error) {
             this.logger.error(`Error on check unsettled bets: ${error}`, UnSettledPlacebetService.name);
@@ -76,9 +76,9 @@ export class UnSettledPlacebetService implements OnModuleInit {
     }
 
 
-    private async saveUnSettled(EVENT_ID: string, MARKET_ID: string, SELECTION_ID: number, PROVIDER_ID, SERVICE_ID, BETTING_TYPE,BF_PLACEBET_ID) {
+    private async saveUnSettled(EVENT_ID: string, MARKET_ID: string, SELECTION_ID: number, PROVIDER_ID, SERVICE_ID, BETTING_TYPE, BF_PLACEBET_ID) {
         try {
-            const eventResult = new UnsettledPlacebet(EVENT_ID, MARKET_ID, SELECTION_ID, PROVIDER_ID, 'SB', SERVICE_ID, BETTING_TYPE,BF_PLACEBET_ID)
+            const eventResult = new UnsettledPlacebet(EVENT_ID, MARKET_ID, SELECTION_ID, PROVIDER_ID, 'SB', SERVICE_ID, BETTING_TYPE, BF_PLACEBET_ID)
             const url = `${process.env.API_SERVER_URL}/v1/api/unsettled_bet`;
             const response = await axios.post(url, eventResult)
             if (response?.data.status != 'ok') {
@@ -91,8 +91,8 @@ export class UnSettledPlacebetService implements OnModuleInit {
 
 
     private async getUnSettled(betting_type: BettingType) {
+        const url = `${process.env.API_SERVER_URL}/v1/api/unsettled_bet_provider_betting_type/SB/${betting_type}`;
         try {
-            const url = `${process.env.API_SERVER_URL}/v1/api/unsettled_bet_provider_betting_type/SB/${betting_type}`;
             const response = await axios.get(url)
             if (response?.data.status != 'ok') {
                 this.logger.error(`Error on  get unsettled bets ${JSON.stringify(response?.data)} `, UnSettledPlacebetService.name);
@@ -100,7 +100,7 @@ export class UnSettledPlacebetService implements OnModuleInit {
             }
             return response?.data?.result || [];
         } catch (error) {
-            this.logger.error(`Error on get unSettled  bets: ${error}`, UnSettledPlacebetService.name);
+            this.logger.error(`Error on get unSettled  bets: ${error} ${url}`, UnSettledPlacebetService.name);
             return [];
         }
     }
