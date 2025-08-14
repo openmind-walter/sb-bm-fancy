@@ -33,7 +33,7 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
 
     ) { }
     async onModuleInit() {
-        await this.checkSettlement();
+        // await this.checkSettlement();
     }
 
     private isCheckingFancy = false;
@@ -73,7 +73,7 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
     async getBookmakerPenndingbet(all?) {
         try {
             const { serviceId } = configuration;
-            const response = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sb_placebet/pending/${all?'by_betting_service':'betting_service'}/${BettingType.BOOKMAKER}/${serviceId}`))?.data;
+            const response = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sb_placebet/pending/${all ? 'by_betting_service' : 'betting_service'}/${BettingType.BOOKMAKER}/${serviceId}`))?.data;
 
             if (!response?.result || response?.status === "error") {
                 this.logger.error(`Error fetching SB pending bets: ${response?.status}`, SettlementService.name);
@@ -92,7 +92,7 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
 
     async getFancyPenndingbet(all?) {
         try {
-            const response = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sb_placebet/pending/${all?'by_betting_service':'betting_service'}/${BettingType.FANCY}`))?.data;
+            const response = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sb_placebet/pending/${all ? 'by_betting_service' : 'betting_service'}/${BettingType.FANCY}`))?.data;
 
             if (!response?.result || response?.status === "error") {
                 this.logger.error(`Error fetching SB pending bets: ${response?.status}`, SettlementService.name);
