@@ -19,7 +19,7 @@ enum SettlementResult {
     "VOIDED" = "VOIDED"
 }
 
-const { dragonflyClient, sbHashKey } = configuration;
+const { redisBeClient, sbHashKey } = configuration;
 @Injectable()
 export class SettlementService implements OnModuleInit, OnModuleDestroy {
     private fancyOutComeUpdateInterval: NodeJS.Timeout;
@@ -122,7 +122,7 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
 
             for (const bet of pendingBets) {
                 const field = CachedKeys.getBookMakerHashField(bet.EVENT_ID, bet.SERVICE_ID, bet.PROVIDER_ID);
-                const bookMakerMarketHash = await this.cacheService.hGet(dragonflyClient, sbHashKey, field);
+                const bookMakerMarketHash = await this.cacheService.hGet(redisBeClient, sbHashKey, field);
                 const bookMaker = bookMakerMarketHash ? JSON.parse(bookMakerMarketHash) as BookmakerMarket : null;
 
 
@@ -279,7 +279,7 @@ export class SettlementService implements OnModuleInit, OnModuleDestroy {
 
                 try {
                     await Promise.all([
-                        this.cacheService.hset(dragonflyClient, sbHashKey, field, JSON.stringify(updatedBookmaker)),
+                        this.cacheService.hset(redisBeClient, sbHashKey, field, JSON.stringify(updatedBookmaker)),
                         this.cacheService.publish(redisPubClientFE, marketPubKey, JSON.stringify(updatedBookmaker))
                     ]);
                 } catch (error) {

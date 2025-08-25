@@ -10,7 +10,7 @@ import { BookmakerMarket, BookmakerRunner, BookmakerRunnerStaus, BookMakersUpdat
 import { BmFancyConfigService } from './bm.fancy.config.service';
 import { WhiteLabelNavConfigService } from './wl.nav.config.service';
 
-const { redisPubClientFE, sbHashKey, dragonflyClient } = configuration;
+const { redisPubClientFE, sbHashKey, redisBeClient: dragonflyClient } = configuration;
 
 
 
