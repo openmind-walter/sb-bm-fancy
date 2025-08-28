@@ -1,6 +1,5 @@
 import { Injectable, OnModuleInit, } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
-import { CacheService } from 'src/cache/cache.service';
 import axios from 'axios';
 import { UnsettledPlacebet } from 'src/model/unsettled.bets';
 import { SettlementService } from './settlement.service';
@@ -16,7 +15,6 @@ export class UnSettledPlacebetService implements OnModuleInit {
 
     constructor(
         private logger: LoggerService,
-        private readonly cacheService: CacheService,
         private readonly settlementService: SettlementService,
         private configService: ConfigService,
     ) { }
