@@ -10,7 +10,7 @@ import { isEqual } from 'lodash';
 import { BmFancyConfigService } from './bm.fancy.config.service';
 import { WhiteLabelNavConfigService } from './wl.nav.config.service';
 
-const { redisPubClientFE, dragonflyClient, sbHashKey } = configuration;
+const { redisPubClientFE, redisBeClient, sbHashKey } = configuration;
 @Processor('fancyUpdate')
 export class FancyUpdateService {
 
@@ -64,8 +64,8 @@ export class FancyUpdateService {
             const fieldStore = CachedKeys.getFancyStoreHashField(fancyMarket.eventId, serviceId, fancyMarket.providerId);
             const marketPubKey = CachedKeys.getFancyPub(fancyMarket.marketId, wl, fancyMarket.serviceId, fancyMarket.providerId);
 
-            const fancyMarketHash = await this.cacheService.hGet(dragonflyClient, sbHashKey, field);
-            const fancyMarketCahedHash = await this.cacheService.hGet(dragonflyClient, sbHashKey, fieldStore);
+            const fancyMarketHash = await this.cacheService.hGet(redisBeClient, sbHashKey, field);
+            const fancyMarketCahedHash = await this.cacheService.hGet(redisBeClient, sbHashKey, fieldStore);
             const existingFancyMarket: FancyMarket | null = fancyMarketHash
                 ? (JSON.parse(fancyMarketHash) as FancyMarket)
                 : null;
@@ -92,7 +92,7 @@ export class FancyUpdateService {
                         serviceId,
                         marketPubKey
                     );
-                    await this.cacheService.hset(dragonflyClient, sbHashKey, fieldStore, JSON.stringify(updatedStoreFancyMarket));
+                    await this.cacheService.hset(redisBeClient, sbHashKey, fieldStore, JSON.stringify(updatedStoreFancyMarket));
                 }
                 const updatedFancyMarket = this.mergeFancyMarkets(
                     fancyMarket,
@@ -102,7 +102,7 @@ export class FancyUpdateService {
                 );
                 if (wl != 0) {
                     const filterdNavUpdatedFancyMarket = this.whiteLabelNavConfigService.checkHiddenNavForFacyMarket(updatedFancyMarket, wl)
-                    await this.cacheService.hset(dragonflyClient, sbHashKey, field, JSON.stringify(filterdNavUpdatedFancyMarket));
+                    await this.cacheService.hset(redisBeClient, sbHashKey, field, JSON.stringify(filterdNavUpdatedFancyMarket));
                     const filteredChangedRunners = this.whiteLabelNavConfigService.checkHiddenNavForFacyMarketRunners(fancyMarket.eventId, changedRunners, wl);
                     const filteredNonExistingRunners = this.whiteLabelNavConfigService.checkHiddenNavForFacyMarketRunners(fancyMarket.eventId, nonExistingRunners, wl);
                     await this.cacheService.publish(
@@ -112,7 +112,7 @@ export class FancyUpdateService {
                     );
                 }
                 else
-                    await this.cacheService.hset(dragonflyClient, sbHashKey, field, JSON.stringify(updatedFancyMarket));
+                    await this.cacheService.hset(redisBeClient, sbHashKey, field, JSON.stringify(updatedFancyMarket));
 
             }
 
@@ -200,7 +200,7 @@ export class FancyUpdateService {
     private async getManualFancyMarket(eventId: string, wl: number): Promise<FancyMarketRunner[] | null> {
         try {
             const field = CachedKeys.getManualFancyHashField(eventId, wl);
-            const cachedData = await this.cacheService.hGet(dragonflyClient, configuration.mnHashKey, field);
+            const cachedData = await this.cacheService.hGet(redisBeClient, configuration.mnHashKey, field);
             if (!cachedData) return null;
 
             if (cachedData.length > 0) {

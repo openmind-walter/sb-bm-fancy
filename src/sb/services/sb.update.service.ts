@@ -22,10 +22,10 @@ export class SBUpdateService implements OnModuleInit {
 
     async subscribeToBookMakerUpdate() {
         try {
-            const { dragonflySubClient, bookMakerSubKey } = configuration;
+            const { redisBeSubClient: dragonflySubClient, bookMakerSubKey } = configuration;
             this.cacheService.subscribe(dragonflySubClient, bookMakerSubKey, async (message) => {
 
-                await this.bookMakerUpdate.add({message})
+                await this.bookMakerUpdate.add({ message })
             })
         } catch (error) {
             this.logger.error(
@@ -39,9 +39,9 @@ export class SBUpdateService implements OnModuleInit {
 
     async subscribeToFancyUpdate() {
         try {
-            const { dragonflySubClient, fancySubKey } = configuration;
+            const { redisBeSubClient: dragonflySubClient, fancySubKey } = configuration;
             await this.cacheService.subscribe(dragonflySubClient, fancySubKey, async (message) => {
-                await this.fancyUpdate.add({message})
+                await this.fancyUpdate.add({ message })
             })
         } catch (error) {
             this.logger.error(

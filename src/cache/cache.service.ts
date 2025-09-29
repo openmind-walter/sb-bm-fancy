@@ -8,9 +8,9 @@ export class CacheService implements OnModuleDestroy {
   private clients: { [name: string]: Redis } = {};
 
   constructor() {
-    this.initializeClient(configuration.dragonflyClient, process.env.DRAGONFLY_URL);
-    this.initializeClient(configuration.dragonflyPubClient, process.env.DRAGONFLY_URL);
-    this.initializeClient(configuration.dragonflySubClient, process.env.DRAGONFLY_URL);
+    this.initializeClient(configuration.redisBeClient, process.env.REDIS_BE_URL);
+    this.initializeClient(configuration.redisBePubClient, process.env.REDIS_BE_URL);
+    this.initializeClient(configuration.redisBeSubClient, process.env.REDIS_BE_URL);
     this.initializeClient(configuration.redisPubClientFE, process.env.REDIS_FE_URL);
   }
 
@@ -70,7 +70,7 @@ export class CacheService implements OnModuleDestroy {
   }
 
   async brpop(key: string, timeout: number): Promise<[string, string] | null> {
-    const redis = this.getClient(configuration.dragonflySubClient);
+    const redis = this.getClient(configuration.redisBeSubClient);
     return redis ? await redis.brpop(key, timeout) : null;
   }
 
